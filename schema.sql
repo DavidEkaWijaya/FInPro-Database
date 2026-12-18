@@ -53,7 +53,9 @@ CREATE TABLE IF NOT EXISTS sales (
     id_sale SERIAL PRIMARY KEY,
     id_user INT NOT NULL REFERENCES users(id_user),
     sale_date TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    total NUMERIC(14,2) NOT NULL CHECK (total >= 0)
+    total NUMERIC(14,2) NOT NULL CHECK (total >= 0),
+    payment_method VARCHAR(20) NOT NULL DEFAULT 'cash'
+        CHECK (payment_method IN ('qris','transfer','cash'))
 );
 
 CREATE TABLE IF NOT EXISTS sale_details (
@@ -76,3 +78,23 @@ CREATE TABLE IF NOT EXISTS stock_movements (
 CREATE INDEX IF NOT EXISTS idx_batches_expiry ON product_batches(expiry_date);
 CREATE INDEX IF NOT EXISTS idx_sales_date ON sales(sale_date);
 
+
+-- Migrasi aman untuk database lama yang tabel sales-nya sudah dibuat.
+ALTER TABLE sales
+ADD COLUMN IF NOT EXISTS payment_method VARCHAR(20) NOT NULL DEFAULT 'cash';
+ALTER TABLE sales ALTER COLUMN payment_method SET DEFAULT 'cash';
+UPDATE sales SET payment_method = 'cash' WHERE payment_method IS NULL;
+ALTER TABLE sales ALTER COLUMN payment_method SET NOT NULL;
+
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint
+        WHERE conname = 'sales_payment_method_check'
+          AND conrelid = 'sales'::regclass
+    ) THEN
+        ALTER TABLE sales
+        ADD CONSTRAINT sales_payment_method_check
+        CHECK (payment_method IN ('qris','transfer','cash'));
+    END IF;
+END $$;

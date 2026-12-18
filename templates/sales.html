@@ -1,10 +1,38 @@
-{% extends "base.html" %}{% block content %}<div class="page-head"><h1>Penjualan / Kasir</h1><p class="muted">Batch terdekat expired ditampilkan lebih dahulu (FEFO).</p></div>
-<div class="panel"><h2>Transaksi baru</h2>
-{% if batches %}<form method="post" class="form-grid">
-<div class="wide"><label>Pilih produk dan batch</label><select name="batch" required>{% for b in batches %}
-<option value="{{ b.id_batch }}">{{ b.product_name }} · Batch #{{ b.id_batch }} · stok {{ b.remaining_stock }} · expired {{ b.expiry_date }} · diskon {{ b.discount_percent }}%</option>
-{% endfor %}</select></div><div><label>Jumlah</label><input type="number" name="quantity" min="1" required></div><button>Proses penjualan</button></form>
-{% else %}<p class="muted">Belum ada stok yang dapat dijual. Admin perlu mencatat pembelian terlebih dahulu.</p>{% endif %}
-</div>
-<div class="panel"><h2>20 transaksi terakhir</h2><div class="table-wrap"><table><tr><th>ID</th><th>Waktu</th><th>Kasir</th><th>Total</th></tr>
-{% for s in history %}<tr><td>#{{ s.id_sale }}</td><td>{{ s.sale_date }}</td><td>{{ s.username }}</td><td>Rp {{ "{:,.0f}".format(s.total) }}</td></tr>{% endfor %}</table></div></div>{% endblock %}
+{% extends "base.html" %}{% block content %}
+<div class="page-head"><h1>Transaksi / POS</h1><p class="muted">Pilih produk dari kartu, masukkan jumlah, lalu lanjutkan ke keranjang.</p></div>
+<section class="panel"><div class="section-heading"><div><h2>Daftar produk tersedia</h2><p>Batch dengan tanggal expired terdekat ditampilkan lebih dahulu (FEFO).</p></div><span class="chart-tag">{{ batches|length }} BATCH</span></div>
+{% if batches %}<div class="product-card-grid">
+{% for b in batches %}
+<article class="product-card">
+ <div class="product-card-top"><span class="product-category">{{ b.category_name or 'Produk' }}</span><span class="stock-label">{{ b.remaining_stock }} stok</span></div>
+ <h3>{{ b.product_name }}</h3>
+ <div class="product-price">Rp {{ '{:,.0f}'.format(b.selling_price) }}</div>
+ <div class="product-meta"><span>Batch #{{ b.id_batch }}</span><span>Expired {{ b.expiry_date }}</span></div>
+ {% if b.discount_percent > 0 %}<span class="discount-label">Diskon {{ b.discount_percent }}%</span>{% endif %}
+ <form method="post" class="add-cart-form">
+  <input type="hidden" name="batch_id" value="{{ b.id_batch }}">
+  <label>Jumlah</label><input type="number" name="quantity" min="1" max="{{ b.remaining_stock }}" value="1" required>
+  <button type="submit">＋ Tambah ke keranjang</button>
+ </form>
+</article>
+{% endfor %}</div>
+{% else %}<p class="empty-state">Belum ada stok yang dapat dijual. Admin perlu mencatat pembelian terlebih dahulu.</p>{% endif %}
+</section>
+
+<section class="panel cart-panel"><div class="section-heading"><div><h2>Keranjang belanja</h2><p>Beberapa produk dapat digabungkan dalam satu transaksi.</p></div><span class="chart-tag">{{ cart_items|length }} ITEM</span></div>
+{% if cart_items %}
+<div class="table-wrap"><table><thead><tr><th>Produk</th><th>Batch / Expired</th><th>Harga</th><th>Diskon</th><th>Jumlah</th><th>Aksi</th></tr></thead><tbody>
+{% for item in cart_items %}<tr>
+<td><b>{{ item.product_name }}</b></td><td>#{{ item.id_batch }} · {{ item.expiry_date }}</td>
+<td>Rp {{ '{:,.0f}'.format(item.selling_price) }}</td><td>{{ item.discount_percent }}%</td>
+<td><form method="post" action="{{ url_for('update_cart') }}" class="cart-quantity-form"><input type="hidden" name="batch_id" value="{{ item.id_batch }}"><input type="number" name="quantity" min="1" max="{{ item.remaining_stock }}" value="{{ item.cart_quantity }}"><button class="secondary" type="submit">Ubah</button></form></td>
+<td><form method="post" action="{{ url_for('remove_cart_item') }}"><input type="hidden" name="batch_id" value="{{ item.id_batch }}"><button class="danger" type="submit">Hapus</button></form></td>
+</tr>{% endfor %}</tbody></table></div>
+<div class="cart-footer"><span>Pastikan jumlah barang sudah sesuai sebelum checkout.</span><a class="primary-btn" href="{{ url_for('checkout') }}">Lanjut checkout →</a></div>
+{% else %}<p class="empty-state">Keranjang masih kosong. Tambahkan produk dari kartu di atas.</p>{% endif %}
+</section>
+
+<section class="surface table-panel history-dropdown"><details><summary><span><b>Riwayat transaksi</b><small>20 transaksi terakhir{% if session.user.role == 'cashier' %} yang kamu proses{% else %} dari seluruh kasir{% endif %}</small></span><span class="dropdown-hint">Klik untuk melihat ▾</span></summary>
+{% if history %}<div class="table-wrap"><table><thead><tr><th>ID</th><th>Waktu</th><th>Kasir</th><th>Metode pembayaran</th><th>Total</th></tr></thead><tbody>{% for s in history %}<tr><td><b>#{{ s.id_sale }}</b></td><td>{{ s.sale_date }}</td><td>{{ s.username }}</td><td>{{ s.payment_method|upper }}</td><td>Rp {{ '{:,.0f}'.format(s.total) }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="empty-state">Belum ada transaksi.</p>{% endif %}
+</details></section>
+{% endblock %}

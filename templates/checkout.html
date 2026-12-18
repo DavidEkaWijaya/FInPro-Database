@@ -1,0 +1,22 @@
+{% extends "base.html" %}{% block content %}
+<div class="page-head"><h1>Checkout</h1><p class="muted">Periksa kembali barang belanjaan dan pilih metode pembayaran.</p></div>
+<section class="panel checkout-panel">
+ <h2>Ringkasan belanja</h2>
+ <div class="table-wrap"><table><thead><tr><th>Produk</th><th>Jumlah</th><th>Harga</th><th>Diskon</th><th>Total</th></tr></thead><tbody>
+ {% for item in items %}<tr><td><b>{{ item.product_name }}</b><small class="table-subtext">Batch #{{ item.id_batch }} · Expired {{ item.expiry_date }}</small></td><td>{{ item.cart_quantity }}</td><td>Rp {{ '{:,.0f}'.format(item.line_subtotal) }}</td><td>Rp {{ '{:,.0f}'.format(item.line_discount) }}</td><td>Rp {{ '{:,.0f}'.format(item.line_total) }}</td></tr>{% endfor %}
+ </tbody></table></div>
+ <div class="checkout-total"><div><span>Subtotal</span><b>Rp {{ '{:,.0f}'.format(subtotal) }}</b></div><div><span>Total diskon</span><b>- Rp {{ '{:,.0f}'.format(total_discount) }}</b></div><div class="grand-total"><span>Total pembayaran</span><strong>Rp {{ '{:,.0f}'.format(total) }}</strong></div></div>
+</section>
+<section class="panel">
+ <h2>Pilih metode pembayaran</h2>
+ <form method="post" action="{{ url_for('checkout') }}">
+  <div class="payment-options">
+   <label class="payment-option"><input type="radio" name="payment_method" value="qris" required><span class="payment-icon">▦</span><span><b>QRIS</b><small>Pembayaran menggunakan QRIS</small></span></label>
+   <label class="payment-option"><input type="radio" name="payment_method" value="transfer" required><span class="payment-icon">⇄</span><span><b>Transfer</b><small>Pembayaran melalui transfer bank</small></span></label>
+   <label class="payment-option"><input type="radio" name="payment_method" value="cash" required><span class="payment-icon">Rp</span><span><b>Cash</b><small>Pembayaran secara tunai</small></span></label>
+  </div>
+  <div class="checkout-actions"><a class="btn secondary" href="{{ url_for('sales') }}">Kembali ke keranjang</a><button type="submit">Konfirmasi pembayaran</button></div>
+ </form>
+ <p class="muted payment-note">Metode pembayaran dicatat pada transaksi. Verifikasi QRIS dan transfer dilakukan di luar aplikasi.</p>
+</section>
+{% endblock %}

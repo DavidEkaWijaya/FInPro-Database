@@ -8,10 +8,20 @@
  <div class="metric-card"><div class="metric-top"><span>Segera kedaluwarsa</span><span class="metric-icon red-icon">!</span></div><strong>{{ stats.expiring }}</strong><small>Batch dalam 7 hari</small></div>
  <div class="metric-card"><div class="metric-top"><span>Akun kasir aktif</span><span class="metric-icon teal-icon">♙</span></div><strong>{{ stats.cashiers }}</strong><small>Pengguna kasir</small></div>
 </div>
-<div class="charts-grid"><section class="surface chart-panel"><div class="section-heading"><div><h2>Grafik pendapatan</h2><p>Performa penjualan 7 hari terakhir</p></div><span class="chart-tag">7 HARI</span></div><div class="chart-area"><canvas id="revenueChart"></canvas></div></section>
+<div class="charts-grid"><section class="surface chart-panel"><div class="section-heading"><div><h2>Grafik pendapatan</h2><p>Filter pendapatan berdasarkan periode</p></div><span class="chart-tag">{{ chart_period_label }}</span></div>
+<div class="period-filters">
+ <a class="{{ 'selected' if chart_period == 'day' else '' }}" href="{{ url_for('admin_dashboard', period='day') }}">Hari</a>
+ <a class="{{ 'selected' if chart_period == 'week' else '' }}" href="{{ url_for('admin_dashboard', period='week') }}">Minggu</a>
+ <a class="{{ 'selected' if chart_period == 'month' else '' }}" href="{{ url_for('admin_dashboard', period='month') }}">Bulan</a>
+ <a class="{{ 'selected' if chart_period == 'year' else '' }}" href="{{ url_for('admin_dashboard', period='year') }}">Tahun</a>
+</div>
+<div class="chart-area"><canvas id="revenueChart"></canvas></div></section>
 <section class="surface chart-panel"><div class="section-heading"><div><h2>Produk terlaris</h2><p>Berdasarkan jumlah unit terjual · 30 hari</p></div><span class="chart-tag">TOP 5</span></div><div class="chart-area"><canvas id="productChart"></canvas></div>{% if not product_labels %}<p class="empty-chart">Belum ada data penjualan produk.</p>{% endif %}</section></div>
 <section class="surface table-panel"><div class="section-heading"><div><h2>Perlu perhatian</h2><p>Batch yang mendekati tanggal kedaluwarsa</p></div><a class="text-link" href="{{ url_for('stock') }}">Lihat semua stok →</a></div>
 {% if batches %}<div class="table-wrap"><table><thead><tr><th>Produk</th><th>Batch</th><th>Tanggal expired</th><th>Sisa hari</th><th>Stok</th><th>Status</th></tr></thead><tbody>{% for b in batches %}<tr><td><b>{{ b.product_name }}</b></td><td>#{{ b.id_batch }}</td><td>{{ b.expiry_date }}</td><td>{{ b.days_left }} hari</td><td>{{ b.remaining_stock }}</td><td><span class="status-pill {{ 'danger-pill' if b.days_left <= 7 else 'warning-pill' }}">{{ 'Prioritas' if b.days_left <= 7 else 'Pantau' }}</span></td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="empty-state">Tidak ada batch yang mendekati kedaluwarsa.</p>{% endif %}</section>
+<section class="surface table-panel history-dropdown"><details><summary><span><b>Riwayat transaksi</b><small>10 transaksi terbaru dari seluruh kasir</small></span><span class="dropdown-hint">Klik untuk melihat ▾</span></summary>
+{% if recent %}<div class="table-wrap"><table><thead><tr><th>ID transaksi</th><th>Tanggal</th><th>Kasir</th><th>Metode pembayaran</th><th>Total</th></tr></thead><tbody>{% for s in recent %}<tr><td><b>#{{ s.id_sale }}</b></td><td>{{ s.sale_date }}</td><td>{{ s.username }}</td><td>{{ s.payment_method|upper }}</td><td>Rp {{ '{:,.0f}'.format(s.total) }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="empty-state">Belum ada transaksi.</p>{% endif %}
+</details></section>
 {% endblock %}{% block scripts %}<script>
 const money = v => 'Rp ' + Number(v).toLocaleString('id-ID');
 new Chart(document.getElementById('revenueChart'),{type:'line',data:{labels:{{ chart_labels|tojson }},datasets:[{label:'Pendapatan',data:{{ chart_values|tojson }},borderColor:'#5665e8',backgroundColor:'rgba(86,101,232,.12)',fill:true,tension:.38,borderWidth:3,pointRadius:3,pointBackgroundColor:'#5665e8'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>money(c.raw)}}},scales:{y:{beginAtZero:true,grid:{color:'#eef0f6'},ticks:{callback:v=>v>=1000000?(v/1000000).toFixed(1)+' jt':v>=1000?(v/1000)+' rb':v}},x:{grid:{display:false}}}}});
